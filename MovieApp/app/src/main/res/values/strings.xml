@@ -1,0 +1,25 @@
+<resources>
+     <string name="app_name">CineTrack</string>
+
+    <!-- Menu -->
+    <string name="menu_home">Home</string>
+    <string name="menu_search">Search</string>
+    <string name="menu_favorites">Favorites</string>
+
+    <!-- Buttons -->
+    <string name="btn_try_again">Try Again</string>
+    <string name="watch_on_youtube">Watch on YouTube</string>
+
+    <!-- Errors & Messages -->
+    <string name="error_no_connection">No Internet Connection</string>
+    <string name="search_movies">Search movies...</string>
+    <string name="search_movies_hint">Search for movies</string>
+    <string name="empty_favorites">No Favorites Yet</string>
+    <string name="no_trailer">No trailer available</string>
+
+    <!-- Details -->
+    <string name="overview">Overview</string>
+    <string name="trailer">Trailer</string>
+    <string name="movie_poster">Movie Poster</string>
+    <string name="movie_backdrop">Movie Backdrop</string>
+</resources>
