@@ -3,22 +3,77 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FAFAFA">
+    android:background="?attr/colorSurface">
 
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/swipeRefresh"
+    <!-- Main Content -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/nestedScroll"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:visibility="gone">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recycler"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:padding="12dp"
-            android:paddingTop="16dp"
-            android:clipToPadding="false" />
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+            <!-- Banner ViewPager2 -->
+            <androidx.viewpager2.widget.ViewPager2
+                android:id="@+id/viewPagerBanner"
+                android:layout_width="match_parent"
+                android:layout_height="220dp" />
+
+            <!-- Dots Indicator -->
+            <LinearLayout
+                android:id="@+id/dotsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:padding="8dp" />
+
+            <!-- Section: Trending Now -->
+            <include layout="@layout/layout_section_header"
+                android:id="@+id/sectionTrending" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvTrending"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:clipToPadding="false"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+            <!-- Section: Top Rated -->
+            <include layout="@layout/layout_section_header"
+                android:id="@+id/sectionTopRated" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvTopRated"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:clipToPadding="false"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+            <!-- Section: Now Playing -->
+            <include layout="@layout/layout_section_header"
+                android:id="@+id/sectionNowPlaying" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvNowPlaying"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:clipToPadding="false"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="24dp" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <!-- Loading State -->
     <LinearLayout
@@ -27,8 +82,8 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:orientation="vertical"
-        android:background="#FAFAFA"
-        android:visibility="gone">
+        android:background="?attr/colorSurface"
+        android:visibility="visible">
 
         <com.google.android.material.progressindicator.CircularProgressIndicator
             android:id="@+id/progressBar"
@@ -44,7 +99,7 @@
             android:layout_marginTop="16dp"
             android:text="Loading movies..."
             android:textSize="14sp"
-            android:textColor="#999999" />
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
     </LinearLayout>
 
@@ -55,7 +110,7 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:orientation="vertical"
-        android:background="#FAFAFA"
+        android:background="?attr/colorSurface"
         android:paddingHorizontal="24dp"
         android:visibility="gone">
 
@@ -85,19 +140,19 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/error_no_connection"
+                    android:text="Tidak ada koneksi internet"
                     android:textSize="18sp"
                     android:textStyle="bold"
-                    android:textColor="#1F1F1F"
+                    android:textColor="?attr/colorOnSurface"
                     android:layout_marginBottom="8dp"
                     android:textAlignment="center" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Unable to load movies. Please check your connection."
+                    android:text="Periksa koneksi internet Anda"
                     android:textSize="14sp"
-                    android:textColor="#666666"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:layout_marginBottom="24dp"
                     android:textAlignment="center" />
 
@@ -105,7 +160,7 @@
                     android:id="@+id/btnRefresh"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:text="@string/btn_try_again"
+                    android:text="Coba Lagi"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     app:cornerRadius="12dp"

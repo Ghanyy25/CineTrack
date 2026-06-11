@@ -10,6 +10,8 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.fragment.app.Fragment;
+import androidx.navigation.NavController;
+import androidx.navigation.fragment.NavHostFragment;
 
 import com.bumptech.glide.Glide;
 import com.example.cinetrack.R;
@@ -18,6 +20,8 @@ import com.example.cinetrack.api.ApiConfig;
 import com.example.cinetrack.database.FavoriteDao;
 import com.example.cinetrack.databinding.FragmentDetailBinding;
 import com.example.cinetrack.model.Movie;
+import com.example.cinetrack.model.Video;
+import com.example.cinetrack.model.VideoResponse;
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer;
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener;
 
@@ -45,6 +49,12 @@ public class DetailFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         dao = new FavoriteDao(requireContext());
+
+        // Back button
+        binding.btnBack.setOnClickListener(v -> {
+            NavController navController = NavHostFragment.findNavController(this);
+            navController.popBackStack();
+        });
 
         Bundle args = getArguments();
         int movieId = args != null ? args.getInt("movieId", 0) : 0;
@@ -93,13 +103,13 @@ public class DetailFragment extends Fragment {
     private void loadMovieDetail(int movieId) {
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
-                Response response = ApiClient.getApiService()
+                Response<Movie> response = ApiClient.getApiService()
                         .getMovieDetail(movieId, ApiConfig.API_KEY, ApiConfig.LANGUAGE)
                         .execute();
 
                 handler.post(() -> {
                     if (response.isSuccessful() && response.body() != null) {
-                        currentMovie = (Movie) response.body();
+                        currentMovie = response.body();
                         displayMovieDetail(currentMovie);
                     }
                 });
@@ -124,14 +134,26 @@ public class DetailFragment extends Fragment {
     private void loadMovieVideos(int movieId) {
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
-                Response response = ApiClient.getApiService()
+                Response<VideoResponse> response = ApiClient.getApiService()
                         .getMovieVideos(movieId, ApiConfig.API_KEY)
                         .execute();
 
                 handler.post(() -> {
                     if (response.isSuccessful() && response.body() != null) {
                         // Parse videos and find trailer
-                        youtubeKey = "dQw4w9WgXcQ"; // Placeholder
+                        VideoResponse videoResponse = response.body();
+                        String trailerKey = null;
+                        
+                        if (videoResponse.getResults() != null && !videoResponse.getResults().isEmpty()) {
+                            for (Video video : videoResponse.getResults()) {
+                                if ("YouTube".equals(video.getSite()) && ("Trailer".equals(video.getType()) || "Teaser".equals(video.getType()))) {
+                                    trailerKey = video.getKey();
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        youtubeKey = trailerKey;
                         if (youtubeKey != null) {
                             initializeYoutubePlayer(youtubeKey);
                         } else {
@@ -155,21 +177,28 @@ public class DetailFragment extends Fragment {
         });
     }
 
+    private boolean isPlayerInitialized = false;
+
     private void initializeYoutubePlayer(String videoKey) {
         binding.youtubePlayer.setVisibility(View.VISIBLE);
         binding.noTrailerLayout.setVisibility(View.GONE);
         binding.btnWatchYoutube.setEnabled(true);
 
-        getLifecycle().addObserver(binding.youtubePlayer);
+        // Pastikan observer dan listener hanya dipasang SATU KALI
+        if (!isPlayerInitialized) {
+            getLifecycle().addObserver(binding.youtubePlayer);
 
-        binding.youtubePlayer.addYouTubePlayerListener(new AbstractYouTubePlayerListener() {
-            @Override
-            public void onReady(YouTubePlayer youTubePlayer) {
-                youTubePlayer.cueVideo(videoKey, 0f);
-            }
-        });
+            binding.youtubePlayer.addYouTubePlayerListener(new AbstractYouTubePlayerListener() {
+                @Override
+                public void onReady(YouTubePlayer youTubePlayer) {
+                    // Gunakan cueVideo (hanya memuat thumbnail, tidak otomatis putar)
+                    // atau loadVideo (langsung putar otomatis)
+                    youTubePlayer.cueVideo(videoKey, 0f);
+                }
+            });
+            isPlayerInitialized = true;
+        }
     }
-
     private void checkIfFavorited(int movieId) {
         Executors.newSingleThreadExecutor().execute(() -> {
             isFavorited = dao.isFavorite(movieId);

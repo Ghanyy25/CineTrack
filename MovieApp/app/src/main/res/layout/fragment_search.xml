@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FAFAFA">
+    android:background="?attr/colorSurface">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -17,7 +17,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="16dp"
-            android:background="#FAFAFA">
+            android:background="?attr/colorSurface">
 
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
@@ -27,10 +27,10 @@
                 app:boxCornerRadiusBottomStart="12dp"
                 app:boxCornerRadiusTopEnd="12dp"
                 app:boxCornerRadiusTopStart="12dp"
-                app:boxBackgroundColor="@android:color/white"
+                app:boxBackgroundColor="?attr/colorSurfaceVariant"
                 app:startIconDrawable="@drawable/ic_favorite_outline"
                 app:startIconTint="#FF6B35"
-                app:hintTextColor="#999999">
+                app:hintTextColor="?attr/colorOnSurfaceVariant">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etSearch"
@@ -38,7 +38,7 @@
                     android:layout_height="48dp"
                     android:inputType="text"
                     android:textSize="14sp"
-                    android:textColor="#1F1F1F" />
+                    android:textColor="?attr/colorOnSurface" />
 
             </com.google.android.material.textfield.TextInputLayout>
 
@@ -80,7 +80,7 @@
                 android:text="@string/search_movies_hint"
                 android:textSize="18sp"
                 android:textStyle="bold"
-                android:textColor="#1F1F1F"
+                android:textColor="?attr/colorOnSurface"
                 android:layout_marginBottom="8dp"
                 android:textAlignment="center" />
 
@@ -89,7 +89,7 @@
                 android:layout_height="wrap_content"
                 android:text="Find your favorite movies"
                 android:textSize="14sp"
-                android:textColor="#999999"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textAlignment="center" />
 
         </LinearLayout>
@@ -134,7 +134,7 @@
                         android:text="@string/error_no_connection"
                         android:textSize="18sp"
                         android:textStyle="bold"
-                        android:textColor="#1F1F1F"
+                        android:textColor="?attr/colorOnSurface"
                         android:layout_marginBottom="8dp"
                         android:textAlignment="center" />
 
@@ -143,7 +143,7 @@
                         android:layout_height="wrap_content"
                         android:text="Unable to search. Please check your connection."
                         android:textSize="14sp"
-                        android:textColor="#666666"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:layout_marginBottom="24dp"
                         android:textAlignment="center" />
 
@@ -173,7 +173,7 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:orientation="vertical"
-        android:background="#FAFAFA"
+        android:background="?attr/colorSurface"
         android:visibility="gone">
 
         <com.google.android.material.progressindicator.CircularProgressIndicator
@@ -189,7 +189,7 @@
             android:layout_marginTop="16dp"
             android:text="Searching..."
             android:textSize="14sp"
-            android:textColor="#999999" />
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
     </LinearLayout>
 

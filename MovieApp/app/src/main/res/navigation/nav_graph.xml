@@ -32,6 +32,11 @@
     </fragment>
 
     <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.example.cinetrack.fragment.SettingsFragment"
+        android:label="Settings" />
+
+    <fragment
         android:id="@+id/detailFragment"
         android:name="com.example.cinetrack.fragment.DetailFragment"
         android:label="Detail">
@@ -41,4 +46,3 @@
     </fragment>
 
 </navigation>
-

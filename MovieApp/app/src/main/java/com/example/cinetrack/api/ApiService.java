@@ -23,8 +23,15 @@ public interface ApiService {
         @Query("page") int page
     );
 
-    @GET("movie/popular")
-    Call<MovieResponse> getPopular(
+    @GET("movie/top_rated")
+    Call<MovieResponse> getTopRatedMovies(
+        @Query("api_key") String apiKey,
+        @Query("language") String language,
+        @Query("page") int page
+    );
+
+    @GET("movie/now_playing")
+    Call<MovieResponse> getNowPlayingMovies(
         @Query("api_key") String apiKey,
         @Query("language") String language,
         @Query("page") int page

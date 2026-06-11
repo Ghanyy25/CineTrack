@@ -19,6 +19,8 @@ import com.example.cinetrack.adapter.MovieAdapter;
 import com.example.cinetrack.api.ApiClient;
 import com.example.cinetrack.api.ApiConfig;
 import com.example.cinetrack.databinding.FragmentSearchBinding;
+import com.example.cinetrack.database.FavoriteDao;
+import com.example.cinetrack.model.MovieResponse;
 import com.example.cinetrack.utils.NetworkUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -34,6 +36,7 @@ public class SearchFragment extends Fragment {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Handler searchHandler = new Handler(Looper.getMainLooper());
     private MovieAdapter adapter;
+    private FavoriteDao favoriteDao;
     private Runnable searchRunnable;
 
     @Override
@@ -46,12 +49,14 @@ public class SearchFragment extends Fragment {
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        favoriteDao = new FavoriteDao(requireContext());
+
         adapter = new MovieAdapter(movie -> {
             Bundle args = new Bundle();
             args.putInt("movieId", movie.getId());
             NavController navController = NavHostFragment.findNavController(this);
             navController.navigate(R.id.action_search_to_detail, args);
-        });
+        }, favoriteDao);
 
         binding.recycler.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.recycler.setAdapter(adapter);
@@ -128,7 +133,7 @@ public class SearchFragment extends Fragment {
 
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
-                Response response = ApiClient.getApiService().searchMovies(
+                Response<MovieResponse> response = ApiClient.getApiService().searchMovies(
                         ApiConfig.API_KEY,
                         query,
                         ApiConfig.LANGUAGE
@@ -143,6 +148,8 @@ public class SearchFragment extends Fragment {
                     if (response.isSuccessful() && response.body() != null) {
                         // Parse results
                         binding.errorLayout.setVisibility(View.GONE);
+                        binding.recycler.setVisibility(View.VISIBLE);
+                        adapter.submitList(response.body().getResults());
                     } else {
                         binding.errorLayout.setVisibility(View.VISIBLE);
                     }

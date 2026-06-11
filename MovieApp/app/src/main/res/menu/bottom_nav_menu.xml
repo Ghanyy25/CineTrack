@@ -14,5 +14,10 @@
         android:id="@+id/favoriteFragment"
         android:icon="@drawable/ic_favorite_outline"
         android:title="@string/menu_favorites" />
+
+    <item
+        android:id="@+id/settingsFragment"
+        android:icon="@drawable/ic_settings"
+        android:title="@string/menu_settings" />
 </menu>
 

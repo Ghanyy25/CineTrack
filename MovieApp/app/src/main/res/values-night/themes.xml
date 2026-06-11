@@ -4,6 +4,10 @@
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
+        <item name="colorSurface">@color/dark_surface</item>
+        <item name="colorOnSurface">@color/dark_on_surface</item>
+        <item name="colorSurfaceVariant">@color/dark_bg</item>
+        <item name="colorOnSurfaceVariant">@color/dark_on_surface_variant</item>
         <item name="android:statusBarColor">@color/colorPrimaryDark</item>
     </style>
 </resources>
