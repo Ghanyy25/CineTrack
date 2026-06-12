@@ -12,19 +12,25 @@ import android.view.ViewGroup;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.Glide;
 import com.example.cinetrack.R;
+import com.example.cinetrack.adapter.CastAdapter;
+import com.example.cinetrack.adapter.ReviewAdapter;
 import com.example.cinetrack.api.ApiClient;
 import com.example.cinetrack.api.ApiConfig;
 import com.example.cinetrack.database.FavoriteDao;
 import com.example.cinetrack.databinding.FragmentDetailBinding;
+import com.example.cinetrack.model.Cast;
+import com.example.cinetrack.model.CreditsResponse;
 import com.example.cinetrack.model.Movie;
+import com.example.cinetrack.model.Review;
+import com.example.cinetrack.model.ReviewResponse;
 import com.example.cinetrack.model.Video;
 import com.example.cinetrack.model.VideoResponse;
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer;
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener;
 
+import java.util.List;
 import java.util.concurrent.Executors;
 
 import retrofit2.Response;
@@ -37,6 +43,8 @@ public class DetailFragment extends Fragment {
     private Movie currentMovie;
     private String youtubeKey;
     private boolean isFavorited = false;
+    private ReviewAdapter reviewAdapter;
+    private CastAdapter castAdapter;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -50,6 +58,16 @@ public class DetailFragment extends Fragment {
 
         dao = new FavoriteDao(requireContext());
 
+        // Setup ReviewAdapter
+        reviewAdapter = new ReviewAdapter();
+        binding.rvReviews.setLayoutManager(new LinearLayoutManager(requireContext()));
+        binding.rvReviews.setAdapter(reviewAdapter);
+
+        // Setup CastAdapter
+        castAdapter = new CastAdapter();
+        binding.rvCast.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        binding.rvCast.setAdapter(castAdapter);
+
         // Back button
         binding.btnBack.setOnClickListener(v -> {
             NavController navController = NavHostFragment.findNavController(this);
@@ -61,7 +79,11 @@ public class DetailFragment extends Fragment {
 
         loadMovieDetail(movieId);
         loadMovieVideos(movieId);
+        loadMovieReviews(movieId);
+        loadMovieCredits(movieId);
         checkIfFavorited(movieId);
+
+        binding.btnShare.setOnClickListener(v -> shareMovie());
 
         binding.fabFavorite.setOnClickListener(v -> {
             if (currentMovie != null) {
@@ -85,20 +107,10 @@ public class DetailFragment extends Fragment {
             }
         });
 
-        binding.btnWatchYoutube.setOnClickListener(v -> {
-            if (youtubeKey != null) {
-                try {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:" + youtubeKey));
-                    startActivity(intent);
-                } catch (Exception e) {
-                    // Fallback to YouTube web
-                    Intent webIntent = new Intent(Intent.ACTION_VIEW,
-                            Uri.parse("https://www.youtube.com/watch?v=" + youtubeKey));
-                    startActivity(webIntent);
-                }
-            }
-        });
+        binding.btnWatchYoutube.setOnClickListener(v -> openYoutube());
     }
+
+    // ── Movie Detail ──────────────────────────────────────────────────────────
 
     private void loadMovieDetail(int movieId) {
         Executors.newSingleThreadExecutor().execute(() -> {
@@ -106,7 +118,6 @@ public class DetailFragment extends Fragment {
                 Response<Movie> response = ApiClient.getApiService()
                         .getMovieDetail(movieId, ApiConfig.API_KEY, ApiConfig.LANGUAGE)
                         .execute();
-
                 handler.post(() -> {
                     if (response.isSuccessful() && response.body() != null) {
                         currentMovie = response.body();
@@ -131,74 +142,171 @@ public class DetailFragment extends Fragment {
                 .into(binding.ivBackdrop);
     }
 
+    // ── Trailer ───────────────────────────────────────────────────────────────
+
     private void loadMovieVideos(int movieId) {
         Executors.newSingleThreadExecutor().execute(() -> {
             try {
                 Response<VideoResponse> response = ApiClient.getApiService()
                         .getMovieVideos(movieId, ApiConfig.API_KEY)
                         .execute();
-
                 handler.post(() -> {
                     if (response.isSuccessful() && response.body() != null) {
-                        // Parse videos and find trailer
-                        VideoResponse videoResponse = response.body();
                         String trailerKey = null;
-                        
-                        if (videoResponse.getResults() != null && !videoResponse.getResults().isEmpty()) {
-                            for (Video video : videoResponse.getResults()) {
-                                if ("YouTube".equals(video.getSite()) && ("Trailer".equals(video.getType()) || "Teaser".equals(video.getType()))) {
+                        if (response.body().getResults() != null) {
+                            for (Video video : response.body().getResults()) {
+                                if ("YouTube".equals(video.getSite()) &&
+                                        ("Trailer".equals(video.getType()) || "Teaser".equals(video.getType()))) {
                                     trailerKey = video.getKey();
                                     break;
                                 }
                             }
                         }
-                        
-                        youtubeKey = trailerKey;
-                        if (youtubeKey != null) {
-                            initializeYoutubePlayer(youtubeKey);
+                        if (trailerKey != null) showTrailerThumbnail(trailerKey);
+                        else showNoTrailer();
+                    } else {
+                        showNoTrailer();
+                    }
+                });
+            } catch (Exception e) {
+                handler.post(this::showNoTrailer);
+            }
+        });
+    }
+
+    private void showTrailerThumbnail(String videoKey) {
+        if (binding == null) return;
+        youtubeKey = videoKey;
+
+        String thumbnailUrl = "https://img.youtube.com/vi/" + videoKey + "/maxresdefault.jpg";
+        Glide.with(this)
+                .load(thumbnailUrl)
+                .error(Glide.with(this)
+                        .load("https://img.youtube.com/vi/" + videoKey + "/hqdefault.jpg"))
+                .centerCrop()
+                .into(binding.youtubePlayer);
+
+        binding.youtubePlayer.setVisibility(View.VISIBLE);
+        binding.thumbnailOverlay.setVisibility(View.VISIBLE);
+        binding.playButtonLayout.setVisibility(View.VISIBLE);
+        binding.noTrailerLayout.setVisibility(View.GONE);
+        binding.btnWatchYoutube.setEnabled(true);
+        binding.cardTrailer.setOnClickListener(v -> openYoutube());
+    }
+
+    private void showNoTrailer() {
+        if (binding == null) return;
+        youtubeKey = null;
+        binding.youtubePlayer.setVisibility(View.GONE);
+        binding.thumbnailOverlay.setVisibility(View.GONE);
+        binding.playButtonLayout.setVisibility(View.GONE);
+        binding.noTrailerLayout.setVisibility(View.VISIBLE);
+        binding.btnWatchYoutube.setEnabled(false);
+    }
+
+    private void openYoutube() {
+        if (youtubeKey == null) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:" + youtubeKey)));
+        } catch (Exception e) {
+            startActivity(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://www.youtube.com/watch?v=" + youtubeKey)));
+        }
+    }
+
+    // ── Reviews ───────────────────────────────────────────────────────────────
+
+    private void loadMovieReviews(int movieId) {
+        binding.reviewLoadingLayout.setVisibility(View.VISIBLE);
+        binding.reviewEmptyLayout.setVisibility(View.GONE);
+        binding.rvReviews.setVisibility(View.GONE);
+
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                Response<ReviewResponse> response = ApiClient.getApiService()
+                        .getMovieReviews(movieId, ApiConfig.API_KEY, "en-US", 1)
+                        .execute();
+
+                handler.post(() -> {
+                    if (binding == null) return;
+                    binding.reviewLoadingLayout.setVisibility(View.GONE);
+
+                    if (response.isSuccessful() && response.body() != null) {
+                        List<Review> reviews = response.body().getResults();
+                        int total = response.body().getTotalResults();
+
+                        if (reviews != null && !reviews.isEmpty()) {
+                            // Batasi maksimal 10 ulasan
+                            List<Review> limited = reviews.size() > 10
+                                    ? reviews.subList(0, 10) : reviews;
+                            reviewAdapter.submitList(limited);
+                            binding.rvReviews.setVisibility(View.VISIBLE);
+                            binding.reviewEmptyLayout.setVisibility(View.GONE);
+
+                            // Tampilkan jumlah review
+                            binding.tvReviewCount.setVisibility(View.VISIBLE);
+                            binding.tvReviewCount.setText(limited.size() + " dari " + total + " ulasan");
                         } else {
-                            binding.youtubePlayer.setVisibility(View.GONE);
-                            binding.noTrailerLayout.setVisibility(View.VISIBLE);
-                            binding.btnWatchYoutube.setEnabled(false);
+                            binding.reviewEmptyLayout.setVisibility(View.VISIBLE);
+                            binding.rvReviews.setVisibility(View.GONE);
                         }
                     } else {
-                        binding.youtubePlayer.setVisibility(View.GONE);
-                        binding.noTrailerLayout.setVisibility(View.VISIBLE);
-                        binding.btnWatchYoutube.setEnabled(false);
+                        binding.reviewEmptyLayout.setVisibility(View.VISIBLE);
                     }
                 });
             } catch (Exception e) {
                 handler.post(() -> {
-                    binding.youtubePlayer.setVisibility(View.GONE);
-                    binding.noTrailerLayout.setVisibility(View.VISIBLE);
-                    binding.btnWatchYoutube.setEnabled(false);
+                    if (binding == null) return;
+                    binding.reviewLoadingLayout.setVisibility(View.GONE);
+                    binding.reviewEmptyLayout.setVisibility(View.VISIBLE);
                 });
             }
         });
     }
 
-    private boolean isPlayerInitialized = false;
+    // ── Cast & Crew ──────────────────────────────────────────────────────────
 
-    private void initializeYoutubePlayer(String videoKey) {
-        binding.youtubePlayer.setVisibility(View.VISIBLE);
-        binding.noTrailerLayout.setVisibility(View.GONE);
-        binding.btnWatchYoutube.setEnabled(true);
-
-        // Pastikan observer dan listener hanya dipasang SATU KALI
-        if (!isPlayerInitialized) {
-            getLifecycle().addObserver(binding.youtubePlayer);
-
-            binding.youtubePlayer.addYouTubePlayerListener(new AbstractYouTubePlayerListener() {
-                @Override
-                public void onReady(YouTubePlayer youTubePlayer) {
-                    // Gunakan cueVideo (hanya memuat thumbnail, tidak otomatis putar)
-                    // atau loadVideo (langsung putar otomatis)
-                    youTubePlayer.cueVideo(videoKey, 0f);
-                }
-            });
-            isPlayerInitialized = true;
-        }
+    private void loadMovieCredits(int movieId) {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                Response<CreditsResponse> response = ApiClient.getApiService()
+                        .getMovieCredits(movieId, ApiConfig.API_KEY)
+                        .execute();
+                handler.post(() -> {
+                    if (response.isSuccessful() && response.body() != null) {
+                        List<Cast> castList = response.body().getCast();
+                        if (castList != null && !castList.isEmpty()) {
+                            // Batasi maksimal 15 aktor agar tidak terlalu panjang
+                            List<Cast> limited = castList.size() > 15 ? castList.subList(0, 15) : castList;
+                            castAdapter.submitList(limited);
+                        }
+                    }
+                });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        });
     }
+
+    // ── Share ───────────────────────────────────────────────────────────────
+
+    private void shareMovie() {
+        if (currentMovie == null) return;
+
+        String shareText = "Ayo nonton " + (currentMovie.getTitle() != null ? currentMovie.getTitle() : "Film ini") + "!\n\n" +
+                "Rating: " + String.format("%.1f/10", currentMovie.getRating() != null ? currentMovie.getRating() : 0f) + "\n\n" +
+                "Temukan info selengkapnya di aplikasi CineTrack!";
+
+        Intent shareIntent = new Intent(Intent.ACTION_SEND);
+        shareIntent.setType("text/plain");
+        shareIntent.putExtra(Intent.EXTRA_SUBJECT, currentMovie.getTitle());
+        shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
+
+        startActivity(Intent.createChooser(shareIntent, "Bagikan film ini via"));
+    }
+
+    // ── Favorites ─────────────────────────────────────────────────────────────
+
     private void checkIfFavorited(int movieId) {
         Executors.newSingleThreadExecutor().execute(() -> {
             isFavorited = dao.isFavorite(movieId);

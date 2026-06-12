@@ -1,7 +1,9 @@
 package com.example.cinetrack.api;
 
+import com.example.cinetrack.model.CreditsResponse;
 import com.example.cinetrack.model.Movie;
 import com.example.cinetrack.model.MovieResponse;
+import com.example.cinetrack.model.ReviewResponse;
 import com.example.cinetrack.model.VideoResponse;
 import retrofit2.Call;
 import retrofit2.http.GET;
@@ -56,4 +58,19 @@ public interface ApiService {
         @Query("api_key") String apiKey,
         @Query("language") String language
     );
+
+    @GET("movie/{id}/reviews")
+    Call<ReviewResponse> getMovieReviews(
+        @Path("id") int movieId,
+        @Query("api_key") String apiKey,
+        @Query("language") String language,
+        @Query("page") int page
+    );
+
+    @GET("movie/{id}/credits")
+    Call<CreditsResponse> getMovieCredits(
+        @Path("id") int movieId,
+        @Query("api_key") String apiKey
+    );
 }
+
